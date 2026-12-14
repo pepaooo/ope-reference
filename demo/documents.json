@@ -1,0 +1,14 @@
+{
+  "iam-runbook": {
+    "title": "IAM Access Review Runbook",
+    "body": "Fictional example: the IAM team reviews application access every quarter."
+  },
+  "iam-draft": {
+    "title": "Draft IAM Procedure",
+    "body": "Fictional example: this draft is awaiting team approval."
+  },
+  "operations-handbook": {
+    "title": "Operations Handbook",
+    "body": "Fictional example: the Operations team owns this handbook."
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "scenarios": {
+    "direct-allow": {
+      "mode": "direct",
+      "user": "maya",
+      "action": "read",
+      "document": "iam-runbook"
+    },
+    "direct-deny": {
+      "mode": "direct",
+      "user": "devon",
+      "action": "read",
+      "document": "iam-runbook"
+    },
+    "agent-allow": {
+      "mode": "agent",
+      "user": "maya",
+      "agent": "research-assistant",
+      "action": "read",
+      "document": "iam-runbook",
+      "delegation": {
+        "user": "maya",
+        "agent": "research-assistant",
+        "action": "read",
+        "document": "iam-runbook"
+      }
+    },
+    "agent-deny": {
+      "mode": "agent",
+      "user": "maya",
+      "agent": "research-assistant",
+      "action": "read",
+      "document": "iam-runbook",
+      "delegation": {
+        "user": "maya",
+        "agent": "research-assistant",
+        "action": "read",
+        "document": "operations-handbook"
+      }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "directory": {
+    "users": {
+      "maya": {"team": "iam"},
+      "devon": {"team": "operations"}
+    },
+    "documents": {
+      "iam-runbook": {"team": "iam", "approved": true},
+      "iam-draft": {"team": "iam", "approved": false},
+      "operations-handbook": {"team": "operations", "approved": true}
+    }
+  }
+}
