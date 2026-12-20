@@ -26,6 +26,7 @@ The Python tests use local loopback ports. The policy tests run entirely in the 
 
 ## Learn and present
 
+- [Original presentation references](references/README.md) for later review.
 - [Seven-day study guide](docs/study-guide.md) with exercises and rehearsal checkpoints.
 - [Local demo runbook](demo/README.md) with commands, expected outcomes, and a CLI fallback.
 - [Envoy and Gatekeeper walkthroughs](docs/integrations.md) showing two integration patterns.
