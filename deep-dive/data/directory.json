@@ -1,0 +1,14 @@
+{
+  "deep_dive_directory": {
+    "users": {
+      "ava": {"team": "payments", "suspended": false},
+      "ben": {"team": "payments", "suspended": true},
+      "cam": {"team": "support", "suspended": false}
+    },
+    "teams": {
+      "payments": {"permissions": ["read", "approve"]},
+      "support": {"permissions": ["read"]}
+    },
+    "baseline_permissions": ["view_profile"]
+  }
+}
