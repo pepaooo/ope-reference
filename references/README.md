@@ -12,3 +12,12 @@
 The conference PDF and SlideShare edition have different slide counts. Retain both references for review.
 
 Review status: pending.
+
+## Open Policy Agent (52 slides)
+
+- Author and uploader: Torin Sandall, Styra.
+- [Original presentation on SlideShare](https://www.slideshare.net/slideshow/open-policy-agent-128970409/128970409).
+
+Original PDF: pending download. SlideShare requires account sign-in to download this presentation.
+
+Review status: pending.
