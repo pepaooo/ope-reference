@@ -4,11 +4,11 @@ Start with Maya, who works in IAM. She can read the approved `iam-runbook`. The 
 
 ## Start the local demo
 
-Run both commands from the repo root in separate terminals. Verify `opa version` reports `1.23.2` for the rehearsed setup. If you're using the project-local OPA binary, follow the `PATH` step in the [repo README](../README.md) in each terminal.
+Run both commands from the repo root in separate terminals. Verify `.tools/bin/opa-1.23.3 version` reports `1.23.3` for the rehearsed setup. See the [repo README](../README.md) for the project-local binary setup.
 
 ```sh
 # Terminal 1: OPA evaluates the policy (PDP).
-opa run --server --addr=127.0.0.1:8181 policy data
+.tools/bin/opa-1.23.3 run --server --addr=127.0.0.1:8181 policy data
 ```
 
 ```sh
@@ -47,7 +47,7 @@ Run this from the repo root if the gateway or its ports are unavailable. It uses
 ```sh
 for scenario in direct-allow direct-deny agent-allow agent-deny; do
   printf '%s ' "$scenario"
-  opa eval -d policy -d data -d fixtures -f raw \
+  .tools/bin/opa-1.23.3 eval -d policy -d data -d fixtures -f raw \
     "data.iam.documents.allow with input as data.scenarios[\"$scenario\"]"
 done
 ```

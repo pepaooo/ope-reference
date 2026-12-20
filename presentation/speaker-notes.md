@@ -1,102 +1,367 @@
-# Speaker notes for OPA for IAM teams
+# Speaker notes for Open Policy Agent for IAM teams
 
-A 60-minute introduction for an internal cybersecurity team. You run the commands while attendees follow on screen. The document, accounts, and agent are fictional. The agent request comes from a fixture, so the demo runs without model credentials or a cloud account.
+60-minute beginner workshop for cybersecurity IAM staff. The salary directory, documents, people and simulated agent are fictional. All exercises run locally without model credentials or cloud infrastructure.
 
 ## Before the session
 
-- Open the [PowerPoint](opa-for-iam-teams.pptx) and the [gateway runbook](../demo/README.md). Rehearse from a clean checkout with OPA 1.23.2 and Python 3. Run `opa version` and `opa test --fail-on-empty -v policy data fixtures` from the repo root.
-- Use a large terminal font. Leave one terminal for commands and one each for the OPA server and the gateway. Complete a successful run and keep its output nearby for the fallback.
-- Open `policy/documents.rego`, `data/directory.json`, and `fixtures/scenarios.json` in your editor. Watch for the minute 8, 20, 30, 45, and 53 handoffs.
+- Open [the slides](opa-for-iam-teams.pptx), the [salary walkthrough](../iam-examples/slide-contract.md), and the [gateway runbook](../demo/README.md).
+- Follow the root README to install the project-local OPA 1.23.3 binary. From the repo root run `.tools/bin/opa-1.23.3 version`. All commands below use that binary. OPA 1.x uses Rego v1 syntax.
+- Rehearse the tests and HTTP flows using the commands below. Open three large-font terminals and keep saved HTTP outputs nearby as a fallback.
+- Open the salary policy and directory, the document policy, fixtures and gateway implementation in an editor.
+- Time handoffs: foundations 0–8, APIs and operations 8–19, salary 19–32, local demo 32–46, integrations 46–53, ownership and Q&A 53–60.
 
-## 0–8 min | Where OPA fits in IAM (slides 1–3)
+## 01. Open Policy Agent for IAM teams (0–1 min)
 
-**Open.** Ask, “When someone signs in successfully, what else do we need to know before the application gives them a document?” Introduce Maya, an IAM team member, and her team's runbook. At the end, ask the team to name a request they already authorize at an application or gateway.
+- Ask what a successful login tells us about access to a salary or runbook. The fictional lab uses local fixtures.
 
-**Explain.** An identity system authenticates the caller. The application or gateway assembles authorization context from trusted systems, including validated identity and resource information. OPA evaluates that context against policy and reference data. The caller of OPA enforces the result. Introduce “policy decision point” and “policy enforcement point” after the flow is familiar. In this workshop the decision is a boolean. Other OPA policies can return structured decisions. See the [OPA overview](https://www.openpolicyagent.org/docs).
+Sources
 
-**Transition.** “Let's follow the information our document service would send.”
+- Open Policy Agent.pdf, p. 1
 
-## 8–20 min | Read and run a Rego policy (slides 4–6)
+## 02. Where authorization becomes difficult (1–3 min)
 
-**Trace the request.** Open `fixtures/scenarios.json` at `direct-allow`. Find Maya, the action `read`, and the document ID `iam-runbook`. Then open `data/directory.json` and follow the IDs to the caller and document attributes. In Rego, `input` is the request value for this evaluation and `data` is available reference data and the policy namespace. `data.scenarios` is how the lab stores named test inputs. When the gateway runs, it sends one scenario as `input`.
+- Ask why Alice might see Bob’s salary but Carol should not. Collect a concrete IAM example.
 
-**Read the rule.** Open `policy/documents.rego`. Point to `package iam.documents`, which places `allow` at `data.iam.documents.allow`. Start with `default allow := false`. Conditions in a rule body all have to succeed. Show the direct branch first, then follow its shared access check into the directory. Leave the agent branch for minute 30. See the [Rego policy language guide](https://www.openpolicyagent.org/docs/policy-language).
+Sources
 
-**Run it.** From the repo root:
+- Open Policy Agent.pdf, pp. 5–7, 28
+
+## 03. OPA evaluates policy as a separate component (3–4 min)
+
+- OPA is a policy decision point. It can support authorization, admission checks and other policy decisions.
+
+Sources
+
+- Open Policy Agent.pdf, pp. 3–5
+- https://www.cncf.io/projects/open-policy-agent/
+- https://www.openpolicyagent.org/docs/
+
+## 04. The service asks OPA before the read (4–6 min)
+
+- Trace Alice’s request. Introduce PEP (policy enforcement point) and PDP (policy decision point) using the diagram.
+
+Sources
+
+- Open Policy Agent.pdf, pp. 6–8
+- https://www.openpolicyagent.org/docs/integration
+
+## 05. Policy, data and input determine the answer (6–8 min)
+
+- Walk the request, query and answer. Alice’s manager relationship is reference data. A service can ask a different decision question.
+
+Sources
+
+- Open Policy Agent.pdf, pp. 7–13
+- https://www.openpolicyagent.org/docs/policy-language
+
+## 06. A decision is a JSON REST exchange (8–10 min)
+
+- Explain HTTP method versus resource operation. OPA returns an envelope; the service reads result. Use the salary endpoint after starting the complete stage.
+
+If demonstrating the REST exchange start the salary server in its own terminal, then query from another. Stop it before the document gateway demonstration so port 8181 is free.
 
 ```sh
-opa eval -d policy -d data -d fixtures -f raw \
+.tools/bin/opa-1.23.3 run --server --addr=127.0.0.1:8181 iam-examples/policy iam-examples/data
+curl -sS -H 'Content-Type: application/json' \
+  -d '{"input":{"method":"GET","path":["salary","bob"],"user":"alice"}}' \
+  http://127.0.0.1:8181/v1/data/iam/salary/allow
+```
+
+Expect `{"result":true}` (formatting may differ). OPA's result envelope is separate from the salary service's HTTP status. An undefined decision produces HTTP 200 without a result, whereas errors may produce non-200 responses.
+
+Sources
+
+- Rego Deep Dive.pdf, pp. 6–13
+- https://www.openpolicyagent.org/docs/rest-api
+
+## 07. HTTP 200 can carry different decisions (10–12 min)
+
+- Read true, false and absent result. A structured object is hypothetical. A transport error is distinct from a deny; the caller chooses failure behavior. The repository also has a working structured decision in the separate Rego deep dive. Run `.tools/bin/opa-1.23.3 eval -d deep-dive/policy -d deep-dive/data -i deep-dive/input/checkout.json -f raw data.iam.lesson.decision` if attendees want to see an object result. It returns allow, permissions and team.
+
+Sources
+
+- Rego Deep Dive.pdf, pp. 8–9, 68
+- https://www.openpolicyagent.org/docs/rest-api
+- https://www.openpolicyagent.org/docs/operations
+
+## 08. Where the decision engine runs (12–14 min)
+
+- Sidecar offers local network calls; central service adds a network dependency and shared scaling. Go SDK embedding integrates evaluation into the process. Each deployment still needs policy updates and telemetry.
+
+Sources
+
+- OPA APIs and Use Case Survey.pdf, pp. 7–8, 39
+- https://www.openpolicyagent.org/docs/integration
+- https://www.openpolicyagent.org/docs/deploy/k8s
+
+## 09. Distribute policy and observe its use (14–16 min)
+
+- Bundles contain policy and data. OPA pulls and activates bundles when configured. Status reports activation state; decision logs help investigations. Discuss retention and masking sensitive fields.
+
+Sources
+
+- OPA APIs and Use Case Survey.pdf, pp. 7–9
+- https://www.openpolicyagent.org/docs/management-bundles
+- https://www.openpolicyagent.org/docs/management-status
+- https://www.openpolicyagent.org/docs/management-decision-logs
+
+## 10. Trust begins before the OPA call (16–19 min)
+
+- Show where user-controlled claims could bypass policy if trusted blindly. Authentication, freshness, revocation and input validation belong to the surrounding design. Demonstrate CLI workflow in notes.
+
+From the repo root, show the available operations. Use the exact binary from setup.
+
+```sh
+.tools/bin/opa-1.23.3 version
+.tools/bin/opa-1.23.3 check iam-examples/policy
+.tools/bin/opa-1.23.3 fmt iam-examples/policy/salary.rego
+```
+
+`check` validates policy, `fmt` prints standardized formatting, `eval` queries, `test` executes tests, and `run --server` serves decisions.
+
+Sources
+
+- https://www.openpolicyagent.org/docs/integration
+- https://www.openpolicyagent.org/docs/policy-testing
+- https://www.openpolicyagent.org/docs/cli
+
+## 11. Start with an access rule in plain language (19–21 min)
+
+- Introduce the fictional directory. Ask for predicted results before opening code. Bob and Alice are employees, Carol has no manager relationship to Bob.
+
+Sources
+
+- Open Policy Agent.pdf, pp. 28–30
+- iam-examples/slide-contract.md
+
+## 12. Represent an authenticated request as JSON (21–23 min)
+
+- Open self.json. Teach lookup and equality comparison. Demonstrate the exact two-segment salary path.
+
+Sources
+
+- Rego Deep Dive.pdf, pp. 16–19
+- iam-examples/input/self.json
+- https://www.openpolicyagent.org/docs/policy-language
+
+## 13. Build a self-service rule (23–25 min)
+
+- Read the exact self-only stage. valid_request is a rule with an argument. All expressions must succeed, and default false gives a defined fallback.
+
+Sources
+
+- Open Policy Agent.pdf, pp. 31–35
+- Rego Deep Dive.pdf, pp. 20–34
+- iam-examples/stages/self-only.rego
+
+## 14. With the self-only rule, Alice is denied (25–27 min)
+
+- Run the self-only examples from the notes. Bob targets himself; Alice targets Bob. Without the manager branch Alice is denied.
+
+Run the self-only stage twice. Have attendees identify the changed field first.
+
+```sh
+.tools/bin/opa-1.23.3 eval -d iam-examples/stages/self-only.rego -d iam-examples/data \
+  -i iam-examples/input/self.json -f raw data.iam.salary.allow
+# true
+.tools/bin/opa-1.23.3 eval -d iam-examples/stages/self-only.rego -d iam-examples/data \
+  -i iam-examples/input/manager/manager.json -f raw data.iam.salary.allow
+# false
+```
+
+Sources
+
+- Open Policy Agent.pdf, pp. 32–35
+- iam-examples/slide-contract.md
+
+## 15. Add manager access using directory data (27–30 min)
+
+- Open directory.json and salary.rego. some introduces candidate employees. valid_request selects the target. Membership checks that Alice is one of Bob’s managers. Two independent allow bodies are alternatives.
+
+Sources
+
+- Open Policy Agent.pdf, pp. 36–39
+- Rego Deep Dive.pdf, pp. 27–28, 42–44
+- iam-examples/policy/salary.rego
+
+## 16. Test all three outcomes (30–32 min)
+
+- Run complete-stage evaluations and opa test. Ask for one extra negative case: an unknown user, a non-GET operation or malformed path.
+
+Run the complete stage and show why Alice's manager branch makes a difference. These commands were verified with OPA 1.23.3.
+
+```sh
+.tools/bin/opa-1.23.3 eval -d iam-examples/policy -d iam-examples/data \
+  -i iam-examples/input/self.json -f raw data.iam.salary.allow
+# true
+.tools/bin/opa-1.23.3 eval -d iam-examples/policy -d iam-examples/data \
+  -i iam-examples/input/manager/manager.json -f raw data.iam.salary.allow
+# true
+.tools/bin/opa-1.23.3 eval -d iam-examples/policy -d iam-examples/data \
+  -i iam-examples/input/manager/manager.json -f raw data.iam.salary.self_read
+# false
+.tools/bin/opa-1.23.3 eval -d iam-examples/policy -d iam-examples/data \
+  -i iam-examples/input/denied/denied.json -f raw data.iam.salary.allow
+# false
+.tools/bin/opa-1.23.3 test --fail-on-empty -v iam-examples/policy iam-examples/data
+# PASS: 11/11
+```
+
+Sources
+
+- iam-examples/slide-contract.md
+- https://www.openpolicyagent.org/docs/policy-testing
+
+## 17. Reuse the same model for IAM documents (32–34 min)
+
+- Show policy/documents.rego and directory.json. Maya is IAM and Devon is Operations. The same request can produce different outcomes.
+
+If time permits, compare the direct outcomes on the CLI before the HTTP demo.
+
+```sh
+.tools/bin/opa-1.23.3 eval -d policy -d data -d fixtures -f raw \
   'data.iam.documents.allow with input as data.scenarios["direct-allow"]'
-opa test --fail-on-empty -v policy data fixtures
-```
-
-Expect `true` from the evaluation and a passing test suite. Open `policy/documents_test.rego` and point to a positive and a negative test. Give people a moment to say why testing an allowed request alone would miss an over-permissive rule. See the [OPA policy testing guide](https://www.openpolicyagent.org/docs/policy-testing).
-
-**Transition.** “The request worked for Maya. What should happen if Devon asks for exactly the same document?”
-
-## 20–30 min | Walk through a direct document request (slides 7–8)
-
-**Predict.** The document belongs to IAM and the operation stays `read`. Maya belongs to IAM. Devon belongs to Operations. Ask the audience which policy condition should change the decision when we swap the requester.
-
-**Change one field and evaluate.** Evaluate `direct-allow` again if needed. Show the `direct-deny` fixture beside it, then run the edited input below. This copies the allow fixture in memory, changes `user` to `devon`, and sends the resulting JSON as input without editing the checkout.
-
-```sh
-python3 -c 'import json; from pathlib import Path; r = json.loads(Path("fixtures/scenarios.json").read_text())["scenarios"]["direct-allow"]; r["user"] = "devon"; print(json.dumps(r))' \
-  | opa eval --stdin-input -d policy -d data -f raw 'data.iam.documents.allow'
-```
-
-Expect `false`. Point to the team match in Rego. The stored `direct-deny` fixture reproduces the same result with the named-scenario command:
-
-```sh
-opa eval -d policy -d data -d fixtures -f raw \
+.tools/bin/opa-1.23.3 eval -d policy -d data -d fixtures -f raw \
   'data.iam.documents.allow with input as data.scenarios["direct-deny"]'
+.tools/bin/opa-1.23.3 test --fail-on-empty -v policy data fixtures
 ```
 
-**Transition.** “Now Maya asks an agent to make the same read. What extra evidence should the document service require?”
+Expect true, false, and 13/13 passing document tests. The directory is keyed by the fictional employee and document IDs.
 
-## 30–45 min | Demo a delegated AI agent request (slides 9–11)
+Sources
 
-**30–35 min.** An agent can propose a tool call. The gateway treats it as a request and supplies authorization context. In this lab it resolves the entire context from a server-side fixture. In a real system the application would derive caller and agent identity from validated credentials, resolve the resource and action, and use a verified grant from the delegation flow. Walk through the policy branch that requires the ordinary access checks plus a grant matching the user, agent, action, and document. See [OPA’s agent tool calling guide](https://www.openpolicyagent.org/docs/agent-tool-calling).
+- policy/documents.rego
+- data/directory.json
 
-**35–42 min.** Follow the [gateway runbook](../demo/README.md) to start both processes. Show the two agent fixtures next to each other. Maya, `research-assistant`, `read`, and `iam-runbook` stay fixed. Only the delegation's document changes from `iam-runbook` to `operations-handbook`. Ask for a prediction before running the second command.
+## 18. An agent adds a delegation check (34–36 min)
+
+- The agent is a fixture in this lab. In production the harness or gateway verifies caller/agent identities and obtains a verified grant before policy evaluation.
+
+Sources
+
+- https://www.openpolicyagent.org/docs/agent-tool-calling
+- demo/README.md
+- policy/documents.rego
+
+## 19. Delegation narrows the permitted request (36–38 min)
+
+- Trace both allow branches. Show user, agent, action and document grant equality conditions. Gateway or trusted delegation service performs expiration and revocation checks.
+
+The stored grant intentionally has no signature, expiry, or revocation metadata. The policy checks equality of fields and relies on the gateway or trusted delegation system to supply a currently valid grant. The simulated request cannot assert an arbitrary grant because the route looks up a known server-side scenario ID. In production protect the decision endpoint, verify grant and credential provenance, and evaluate freshness according to the application contract.
+
+Sources
+
+- policy/documents.rego
+- fixtures/scenarios.json
+
+## 20. Run the local gateway (38–42 min)
+
+- Start local OPA then gateway in separate terminals. Run the direct scenarios first. Ask for a prediction for the agent cases before curl.
+
+Run each command from the repository root in the indicated terminal. See [gateway runbook](../demo/README.md).
 
 ```sh
+# Terminal 1
+.tools/bin/opa-1.23.3 run --server --addr=127.0.0.1:8181 policy data
+# Terminal 2
+python3 -B demo/gateway.py
+# Terminal 3
+curl -i http://127.0.0.1:8080/scenarios/direct-allow
+curl -i http://127.0.0.1:8080/scenarios/direct-deny
 curl -i http://127.0.0.1:8080/scenarios/agent-allow
 curl -i http://127.0.0.1:8080/scenarios/agent-deny
 ```
 
-Point to the response line and body. The matching grant produces HTTP `200` and the sample document. The mismatched scope produces HTTP `403` and the document stays behind the gateway. As a check on privilege, ask whether matching delegation would give Devon access to the IAM runbook. His underlying access check still fails.
+Expected HTTP statuses are 200, 403, 200, and 403. The two successful responses contain the fictional runbook. The denied responses contain only the error. Ask what happens if Devon presents a matching grant. His ordinary team check still fails.
 
-**42–45 min.** Show how the gateway treats a missing or invalid decision differently from a policy denial. If time permits, stop OPA in its own terminal, re-run `agent-allow`, and point to HTTP `503`. Restart OPA afterward if you will take demo questions. The gateway withholds the document for either `403` or `503`.
+Sources
 
-**Fallback.** If setup stalls, use the same fixtures with the CLI. Expect `true` then `false`. Use the saved HTTP output from rehearsal to show the separate enforcement step, then finish the demo by minute 45.
+- demo/README.md
+- demo/gateway.py
+- fixtures/scenarios.json
+
+## 21. One grant field changes the result (42–46 min)
+
+- Show 200 with document and 403 without it. Stop OPA, retry agent-allow, and show 503 with no content. Restart OPA for questions if needed.
+
+Stop only OPA using Ctrl+C in terminal 1. In terminal 3 repeat `curl -i http://127.0.0.1:8080/scenarios/agent-allow`. Expect HTTP 503 and no document. Restart OPA if needed for questions. Stop both processes when finished.
+
+If ports or setup fail, show the CLI fallback with the same fixtures and use the saved HTTP rehearsal outputs:
 
 ```sh
-opa eval -d policy -d data -d fixtures -f raw \
-  'data.iam.documents.allow with input as data.scenarios["agent-allow"]'
-opa eval -d policy -d data -d fixtures -f raw \
-  'data.iam.documents.allow with input as data.scenarios["agent-deny"]'
+for scenario in direct-allow direct-deny agent-allow agent-deny; do
+  printf '%s ' "$scenario"
+  .tools/bin/opa-1.23.3 eval -d policy -d data -d fixtures -f raw \
+    "data.iam.documents.allow with input as data.scenarios[\"$scenario\"]"
+done
 ```
 
-**Transition.** “Our gateway called OPA directly. Here are two existing integrations where the same responsibilities show up.”
+Expected values are true, false, true, false. The real enforcement step remains the gateway.
 
-## 45–53 min | Show where teams already use OPA (slides 12–13)
+Sources
 
-**45–49 min, Envoy.** Follow an HTTP request for `GET /documents/iam-runbook`. Envoy's HTTP `ext_authz` filter sends request context over gRPC to the OPA-Envoy plugin. Point to `cluster_name: opa_authz` in the excerpt. It names the separately configured authorization service cluster. The plugin evaluates its configured policy. Envoy forwards an authorized request to the service or blocks a denied one. To evaluate caller or team information, the integration needs a verified identity source and the corresponding policy input mapping. See the [OPA-Envoy plugin overview](https://www.openpolicyagent.org/docs/envoy), [Envoy external authorization filter](https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/ext_authz_filter), and [repo walkthrough](../docs/integrations.md).
+- demo/README.md
+- demo/gateway.py
+- fixtures/scenarios.json
 
-**49–53 min, Gatekeeper.** Follow a Namespace create for `iam-workshop` with no `owner` label. The Kubernetes API server invokes Gatekeeper's validating admission webhook. The existing `K8sRequiredLabels` template defines the rule. The constraint selects Namespace resources, supplies `owner` as the required label, and sets the enforcement action to `deny`. Gatekeeper reports a denial and the API server rejects the create. Explain that Kubernetes authenticates and authorizes the API operation before admission evaluates the proposed object. See [OPA for Kubernetes admission](https://www.openpolicyagent.org/docs/kubernetes), [How to use Gatekeeper](https://open-policy-agent.github.io/gatekeeper/website/docs/howto/), and the [repo walkthrough](../docs/integrations.md).
+## 22. Kubernetes admission with Gatekeeper (46–48 min)
 
-**Transition.** “Pick a request your team handles today. Where would you put the decision and what facts would it depend on?”
+- Show Kubernetes API server calling validating admission webhook. Gatekeeper evaluates required owner label constraint. API server rejects the Namespace create.
 
-## 53–60 min | Q&A (slide 14)
+Open [integration walkthrough](../docs/integrations.md). Point to the `K8sRequiredLabels` ConstraintTemplate and the constraint selecting Namespaces, setting required label `owner` and enforcement action `deny`. These are illustrative integration examples. The workshop performs no live cluster deployment.
 
-Spend the first four minutes mapping one request from the team. Write down the caller, action, resource, trusted issuer or source for each policy input, policy owner, and component that enforces the answer. Take three minutes for remaining questions. Close by pointing people to the [seven-day practice guide](../docs/study-guide.md).
+Sources
 
-| Likely question | Suggested answer |
-| --- | --- |
-| Where does OPA fit with our identity provider? | Keep authentication with the identity system. Have the trusted integration validate identity and assemble policy input. OPA evaluates authorization policy and the integration enforces the outcome. |
-| Who should own the policy? | Ask which team owns the access rule and which team owns the application that enforces it. Agree on a review path for policy, input contract changes, and allow and deny test cases. |
-| Can an agent grant itself access? | The gateway derives the agent identity and delegation from trusted sources. In this example the grant must match the user, agent, action, and document, and the user's ordinary access checks must still pass. |
-| What happens when OPA times out? | This demo withholds the document and returns `503`. Agree on failure behavior and ownership for each enforcement point. Treat a policy deny and an unavailable decision as distinct operational signals. |
-| What about stale groups or a revoked grant? | The trusted delegation source or gateway checks expiration and revocation before sending a grant to OPA. Agree how the gateway learns about changes to grants and group membership. The sample Rego checks grant fields and denies when a matching grant is absent. |
-| What should we log? | Start with a decision or request ID, policy revision, and outcome. Agree which identity and resource fields are needed for review and which data the service must redact. |
+- Open Policy Agent.pdf, pp. 42–44
+- OPA APIs and Use Case Survey.pdf, pp. 14–18
+- https://www.openpolicyagent.org/docs/kubernetes
+- docs/integrations.md
+
+## 23. API authorization with Envoy (48–51 min)
+
+- OPA-Envoy implements the gRPC external authorization API. Envoy forwards on allow or responds with rejection. Explain trusted JWT validation and mapping.
+
+Open [integration walkthrough](../docs/integrations.md) and point to the separately configured `opa_authz` cluster referenced by Envoy's `ext_authz` filter. The plugin serves the gRPC external authorization API. A verified JWT or other trusted identity source needs an explicit mapping into policy context. The workshop performs no live Envoy deployment.
+
+Sources
+
+- Open Policy Agent.pdf, pp. 47–51
+- https://www.openpolicyagent.org/docs/envoy
+- docs/integrations.md
+
+## 24. The decision pattern transfers to CI (51–53 min)
+
+- Explain Terraform plan JSON as input. An organization can decide whether a change meets constraints or requires approval. Do not imply a specific deployed customer.
+
+Sources
+
+- OPA APIs and Use Case Survey.pdf, pp. 24–27
+- https://www.openpolicyagent.org/docs/
+
+## 25. Define the policy responsibilities first (53–56 min)
+
+- Ask the audience to nominate a real request. Record policy owner, PEP owner, trusted identity/resource source, decision contract and failure behavior. Discuss data freshness and log redaction.
+
+Sources
+
+- https://www.openpolicyagent.org/docs/operations
+- https://www.openpolicyagent.org/docs/management-decision-logs
+
+## 26. Questions and next steps (56–60 min)
+
+- Ask the team to predict one new denied request. Close by sharing the repository study guide, salary examples and official docs.
+
+Likely questions:
+
+- How does the identity provider fit? Authenticate the subject upstream, validate identity in the integration, derive trusted policy context, evaluate with OPA, then enforce in the application.
+- Who owns the rule? Agree on owners for the access policy and the integration contract. Review both and test positive and negative cases.
+- Can an agent grant itself access? No. The grant comes from a verified authority and must match the ordinary user access check.
+- What happens on timeout? The local gateway returns 503 and withholds content. Set failure behavior per enforcement point.
+- How do stale groups and revoked grants change access? Define update and revocation propagation to the policy data or trusted sender.
+- What should we log? Decision/request ID, policy revision and outcome when available. Define retention and redact sensitive input.
+
+Sources
+
+- docs/study-guide.md
+- iam-examples/slide-contract.md
+- https://www.openpolicyagent.org/docs/

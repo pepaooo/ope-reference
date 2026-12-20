@@ -1,18 +1,18 @@
 # One week to prepare the OPA IAM workshop
 
-Work from the repository root with OPA 1.23.2, Python 3, and `curl`. Use the [README](../README.md) for setup. Set aside about 30 minutes each day through Day 5, a full hour on Day 6, and 30 minutes for the final checks. The [editable deck](../presentation/opa-for-iam-teams.pptx), [speaker notes](../presentation/speaker-notes.md), and [demo runbook](../demo/README.md) are the presentation materials.
+Work from the repository root with OPA 1.23.3, Python 3, and `curl`. Use the [README](../README.md) for setup. Set aside about 30 minutes each day through Day 5, a full hour on Day 6, and 30 minutes for the final checks. The [editable deck](../presentation/opa-for-iam-teams.pptx), [speaker notes](../presentation/speaker-notes.md), and [demo runbook](../demo/README.md) are the presentation materials.
 
 ## Day 1 · Trace an authorization decision
 
 Run the direct allow fixture and read the request and policy side by side.
 
 ```sh
-opa version
-opa eval -d policy -d data -d fixtures -f raw \
+.tools/bin/opa-1.23.3 version
+.tools/bin/opa-1.23.3 eval -d policy -d data -d fixtures -f raw \
   'data.iam.documents.allow with input as data.scenarios["direct-allow"]'
 ```
 
-Expect OPA version `1.23.2` and the decision `true`. Open [the scenarios](../fixtures/scenarios.json), [the directory](../data/directory.json), and [the policy](../policy/documents.rego). Find Maya (`maya`), her IAM team assignment, and `iam-runbook`. On paper, draw a flow with three boxes and annotate each box with what it owns.
+Expect OPA version `1.23.3` and the decision `true`. Open [the scenarios](../fixtures/scenarios.json), [the directory](../data/directory.json), and [the policy](../policy/documents.rego). Find Maya (`maya`), her IAM team assignment, and `iam-runbook`. On paper, draw a flow with three boxes and annotate each box with what it owns.
 
 **Checkpoint.** In 30 seconds, explain that an identity system authenticates Maya, the application or gateway supplies request context, OPA combines that input with policy and directory data, and the application or gateway acts on the boolean decision.
 
@@ -32,9 +32,9 @@ request = scenarios["direct-allow"]
 del request["action"]
 Path(sys.argv[1]).write_text(json.dumps(request))
 PY
-opa eval -d policy -d data -i "$exercise_dir/input.json" -f raw \
+.tools/bin/opa-1.23.3 eval -d policy -d data -i "$exercise_dir/input.json" -f raw \
   'data.iam.documents.allow'
-opa test --fail-on-empty -v policy data fixtures
+.tools/bin/opa-1.23.3 test --fail-on-empty -v policy data fixtures
 ```
 
 Expect `false` for the edited request and a passing Rego test suite. The missing action prevents the request from satisfying an allow rule, so `default allow := false` supplies the decision. A test that expects `false` passes when the policy denies as expected.
@@ -46,19 +46,19 @@ Expect `false` for the edited request and a passing Rego test suite. The missing
 Compare the two direct fixtures and the corresponding directory records. Predict the result of switching Maya to Devon (`devon`) while keeping the document and action fixed.
 
 ```sh
-opa eval -d fixtures -f pretty \
+.tools/bin/opa-1.23.3 eval -d fixtures -f pretty \
   '[data.scenarios["direct-allow"], data.scenarios["direct-deny"]]'
-opa eval -d data -f pretty \
+.tools/bin/opa-1.23.3 eval -d data -f pretty \
   '[data.directory.users.maya, data.directory.users.devon, data.directory.documents["iam-runbook"]]'
-opa eval -d policy -d data -d fixtures -f raw \
+.tools/bin/opa-1.23.3 eval -d policy -d data -d fixtures -f raw \
   'data.iam.documents.allow with input as data.scenarios["direct-deny"]'
-opa eval -d policy -d data -d fixtures -f raw \
+.tools/bin/opa-1.23.3 eval -d policy -d data -d fixtures -f raw \
   'data.iam.documents.allow with input as object.union(data.scenarios["direct-allow"], {"document": "iam-draft"})'
 ```
 
 Both evaluations return `false`. Devon is in Operations, so the first request fails the team check for `iam-runbook`. The second request puts Maya back in the caller role and requests IAM's `iam-draft`. It passes the team check and fails the document approval check.
 
-**Checkpoint.** Point to the policy lines and the directory entries that explain the two denials. Practice making the caller change on screen using the two fixtures.
+**Checkpoint.** Point to the policy lines and the directory entries that explain the two denials. Practice making the caller change on screen using the two fixtures. Then run the [salary authorization walkthrough](../iam-examples/README.md) and predict the result for self, manager, and unrelated employee before evaluating.
 
 ## Day 4 · Run the delegated agent through the gateway
 
@@ -66,7 +66,7 @@ Start OPA and the demo gateway in separate terminals. Use a third terminal for t
 
 ```sh
 # Terminal 1
-opa run --server --addr=127.0.0.1:8181 policy data
+.tools/bin/opa-1.23.3 run --server --addr=127.0.0.1:8181 policy data
 ```
 
 ```sh
@@ -78,7 +78,7 @@ python3 -B demo/gateway.py
 # Terminal 3
 curl -i http://127.0.0.1:8080/scenarios/agent-allow
 curl -i http://127.0.0.1:8080/scenarios/agent-deny
-opa eval -d fixtures -f pretty \
+.tools/bin/opa-1.23.3 eval -d fixtures -f pretty \
   '[data.scenarios["agent-allow"], data.scenarios["agent-deny"]]'
 ```
 
@@ -122,31 +122,32 @@ head -n 1 "$capture_dir/agent-allow.txt" "$capture_dir/agent-deny.txt"
 Expect `200` and `403` on the two status lines. Open both capture files and keep them available for the presentation. Rehearse the CLI fallback even if the gateway succeeds.
 
 ```sh
-opa eval -d policy -d data -d fixtures -f raw \
+.tools/bin/opa-1.23.3 eval -d policy -d data -d fixtures -f raw \
   'data.iam.documents.allow with input as data.scenarios["agent-allow"]'
-opa eval -d policy -d data -d fixtures -f raw \
+.tools/bin/opa-1.23.3 eval -d policy -d data -d fixtures -f raw \
   'data.iam.documents.allow with input as data.scenarios["agent-deny"]'
 ```
 
 Expect `true` and `false`. Show the captured HTTP responses to connect the two booleans to what the gateway does.
 
-**Checkpoint.** Start the direct example by minute 20 and the delegated demo by minute 30. Finish the demo by minute 45, finish the two integration walkthroughs by minute 53, and leave the final seven minutes for questions.
+**Checkpoint.** Start the salary walkthrough by minute 19 and the document and delegated agent demo by minute 32. Finish the demo by minute 46, finish the integration walkthroughs by minute 53, and leave the final seven minutes for ownership and Q&A.
 
 ## Day 7 · Verify from a fresh checkout
 
-Clone the committed workshop revision into a separate directory. Start from the original checkout with the workshop branch checked out. The `PATH` step reuses its project-local OPA binary when present, since the binary is omitted from Git.
+Clone the committed workshop revision into a separate directory. Start from the original checkout with the workshop branch checked out. The symbolic link reuses its project-local OPA binary, since the binary is omitted from Git.
 
 ```sh
 workshop_source=$PWD
 rehearsal_dir=$(mktemp -d)
 git clone "$workshop_source" "$rehearsal_dir/workshop"
 cd "$rehearsal_dir/workshop"
-export PATH="$workshop_source/.tools/bin:$PATH"
-opa version
-opa test --fail-on-empty -v policy data fixtures
+mkdir -p .tools/bin
+ln -s "$workshop_source/.tools/bin/opa-1.23.3" .tools/bin/opa-1.23.3
+.tools/bin/opa-1.23.3 version
+.tools/bin/opa-1.23.3 test --fail-on-empty -v policy data fixtures iam-examples/policy iam-examples/data
 python3 -B -m unittest discover -s tests -v
 ```
 
-Expect OPA `1.23.2` and two passing suites. Run `direct-allow` from Day 1, `direct-deny` from Day 3, and the two agent fixtures from Day 6. Expect `true`, `false`, `true`, and `false` in that order. Re-run both gateway requests from Day 4 and confirm `200` with the document and `403` with the document withheld. Open the deck and speaker notes in your presentation setup and confirm you can access the saved HTTP responses offline.
+Expect OPA `1.23.3` and two passing suites. Run `direct-allow` from Day 1, `direct-deny` from Day 3, and the two agent fixtures from Day 6. Expect `true`, `false`, `true`, and `false` in that order. Re-run both gateway requests from Day 4 and confirm `200` with the document and `403` with the document withheld. Open the deck and speaker notes in your presentation setup and confirm you can access the saved HTTP responses offline.
 
 **Checkpoint.** Start with an empty terminal and reproduce the allow and deny without editing any files. Close the gateway and OPA after the final check so the demo ports are ready for the session.

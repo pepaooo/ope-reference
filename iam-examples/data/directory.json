@@ -1,0 +1,8 @@
+{
+  "salary_directory": {
+    "bob": {"managers": ["alice", "fred"]},
+    "alice": {"managers": ["fred"]},
+    "carol": {"managers": []},
+    "fred": {"managers": []}
+  }
+}
