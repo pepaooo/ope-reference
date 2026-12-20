@@ -263,7 +263,11 @@ Sources
 - demo/README.md
 - policy/documents.rego
 
-## 19. Delegation narrows the permitted request (36–38 min)
+## 19. How Rego checks the agent’s grant (36–38 min)
+
+- Read the left rule as AND. The user needs ordinary access and the agent needs matching delegation.
+- Compare research-assistant, maya, read and iam-runbook with the grant. Only the final comparison fails for agent-deny. The default is false.
+- The gateway must verify the source and validity of the grant. These fixtures only demonstrate field matching.
 
 - The research-assistant agent requests iam-runbook for Maya. Read the conditions together as AND. Maya must have access and the grant must match the user, agent, action and document. A grant for operations-handbook fails the last comparison.
 
@@ -276,7 +280,11 @@ Sources
 - policy/documents.rego
 - fixtures/scenarios.json
 
-## 20. Run the local gateway (38–42 min)
+## 20. How the gateway enforces OPA’s decision (38–42 min)
+
+- The URL selects a trusted server-side fixture. ask_opa posts it under input to /v1/data/iam/documents/allow.
+- ask_opa returns None on a timeout, an HTTP error or a missing or non-Boolean result. Follow the else branch.
+- Run OPA and the gateway in separate terminals. Use a third terminal for curl.
 
 - Start local OPA then gateway in separate terminals. Run the direct scenarios first. Ask for a prediction for the agent cases before curl.
 
@@ -341,7 +349,7 @@ Sources
 - https://www.openpolicyagent.org/docs/kubernetes
 - docs/integrations.md
 
-## 23. API authorization with Envoy (48–51 min)
+## 23. API authorization with Envoy (48–50 min)
 
 - OPA-Envoy implements the gRPC external authorization API. Envoy forwards on allow or responds with rejection. Explain trusted JWT validation and mapping.
 
@@ -353,7 +361,7 @@ Sources
 - https://www.openpolicyagent.org/docs/envoy
 - docs/integrations.md
 
-## 24. The decision pattern transfers to CI (51–53 min)
+## 24. The decision pattern transfers to CI (50–51 min)
 
 - Explain Terraform plan JSON as input. An organization can decide whether a change meets constraints or requires approval. Do not imply a specific deployed customer.
 
@@ -362,7 +370,30 @@ Sources
 - OPA APIs and Use Case Survey.pdf, pp. 24–27
 - https://www.openpolicyagent.org/docs/
 
-## 25. Define the policy responsibilities first (53–56 min)
+## 25. Tools for writing and distributing policy (51–53 min)
+
+- Try a synthetic input in the Playground. Keep sensitive IAM data local.
+- Regal checks Rego source. Conftest checks configuration against policy. OCP builds and publishes bundles that OPA instances can load.
+
+Sources
+
+- https://play.openpolicyagent.org/
+- https://www.openpolicyagent.org/projects/regal
+- https://www.conftest.dev/
+- https://github.com/open-policy-agent/opa-control-plane
+
+## 26. Where does a Java application evaluate policy? (53–54 min)
+
+- Ask where a new policy version must arrive. In the first case OPA loads the policy. In the second, the application must load the updated module.
+- Gatekeeper handles Kubernetes admission and Envoy can call OPA through external authorization. These Java options apply when the application itself makes the check.
+
+Sources
+
+- https://github.com/open-policy-agent/opa-java
+- https://github.com/open-policy-agent/opa-java-wasm
+- https://www.openpolicyagent.org/docs/wasm
+
+## 27. Define the policy responsibilities first (54–56 min)
 
 - Ask the audience to nominate a real request. Record policy owner, PEP owner, trusted identity/resource source, decision contract and failure behavior. Discuss data freshness and log redaction.
 
@@ -371,7 +402,7 @@ Sources
 - https://www.openpolicyagent.org/docs/operations
 - https://www.openpolicyagent.org/docs/management-decision-logs
 
-## 26. Questions and next steps (56–60 min)
+## 28. Questions and next steps (56–60 min)
 
 - Ask the team to predict one new denied request. Close by sharing the repository study guide, salary examples and official docs.
 
