@@ -47,6 +47,8 @@ Sources
 
 ## 05. Policy, data and input determine the answer (6–8 min)
 
+- This is the finished policy. Later we will remove manager access temporarily to see why Alice needs a second rule.
+
 - Walk the request, query and answer. Alice’s manager relationship is reference data. A service can ask a different decision question.
 
 Sources
@@ -55,6 +57,8 @@ Sources
 - https://www.openpolicyagent.org/docs/policy-language
 
 ## 06. A decision is a JSON REST exchange (8–10 min)
+
+- The service asks OPA a question using POST. The GET inside the JSON describes what Alice wants to do. Ask which value lets the service release the salary.
 
 - Explain HTTP method versus resource operation. OPA returns an envelope; the service reads result. Use the salary endpoint after starting the complete stage.
 
@@ -75,6 +79,8 @@ Sources
 - https://www.openpolicyagent.org/docs/rest-api
 
 ## 07. HTTP 200 can carry different decisions (10–12 min)
+
+- Cover the answers and ask whether HTTP 200 alone is enough. In this example the service needs an explicit Boolean true. An empty object has no result.
 
 - Read true, false and absent result. A structured object is hypothetical. A transport error is distinct from a deny; the caller chooses failure behavior. The repository also has a working structured decision in the separate Rego deep dive. Run `.tools/bin/opa-1.23.3 eval -d deep-dive/policy -d deep-dive/data -i deep-dive/input/checkout.json -f raw data.iam.lesson.decision` if attendees want to see an object result. It returns allow, permissions and team.
 
@@ -127,6 +133,8 @@ Sources
 
 ## 11. Start with an access rule in plain language (19–21 min)
 
+- Ask for two predictions. Who should have access under the business rule? Who would pass if the only check were ownership?
+
 - Introduce the fictional directory. Ask for predicted results before opening code. Bob and Alice are employees, Carol has no manager relationship to Bob.
 
 Sources
@@ -135,6 +143,8 @@ Sources
 - iam-examples/slide-contract.md
 
 ## 12. Represent an authenticated request as JSON (21–23 min)
+
+- Read input.user as “who is asking?” and input.path as “whose salary?” Both answers are Bob. Ask which field would change if Alice made the request.
 
 - Open self.json. Teach lookup and equality comparison. Demonstrate the exact two-segment salary path.
 
@@ -146,6 +156,8 @@ Sources
 
 ## 13. Build a self-service rule (23–25 min)
 
+- Start with default allow := false. Read “if” as “when”. For Bob, valid_request(input.user) checks the path against ["salary", "bob"]. The helper also requires GET and both IDs in the directory. Open iam-examples/stages/self-only.rego for its full definition.
+
 - Read the exact self-only stage. valid_request is a rule with an argument. All expressions must succeed, and default false gives a defined fallback.
 
 Sources
@@ -155,6 +167,8 @@ Sources
 - iam-examples/stages/self-only.rego
 
 ## 14. With the self-only rule, Alice is denied (25–27 min)
+
+- Alice is authenticated. Her own path would end in alice, but the request ends in bob. The self check fails and the default gives false. Ask what extra fact would justify access.
 
 - Run the self-only examples from the notes. Bob targets himself; Alice targets Bob. Without the manager branch Alice is denied.
 
@@ -176,6 +190,8 @@ Sources
 
 ## 15. Add manager access using directory data (27–30 min)
 
+- Keep the request unchanged. The path selects Bob. His managers are Alice and Fred. The expression input.user in data.salary_directory[employee].managers now succeeds. Either allow rule can grant access. Show the complete rule in iam-examples/policy/salary.rego.
+
 - Open directory.json and salary.rego. some introduces candidate employees. valid_request selects the target. Membership checks that Alice is one of Bob’s managers. Two independent allow bodies are alternatives.
 
 Sources
@@ -185,6 +201,8 @@ Sources
 - iam-examples/policy/salary.rego
 
 ## 16. Test all three outcomes (30–32 min)
+
+- Have the audience explain each result before running it. Bob qualifies as owner, Alice as manager, and Carol as neither. Ask whether a POST would pass either rule.
 
 - Run complete-stage evaluations and opa test. Ask for one extra negative case: an unknown user, a non-GET operation or malformed path.
 
@@ -213,6 +231,8 @@ Sources
 - https://www.openpolicyagent.org/docs/policy-testing
 
 ## 17. Reuse the same model for IAM documents (32–34 min)
+
+- Both users ask to read iam-runbook. It is approved and belongs to IAM. Maya matches that team. Devon belongs to Operations. Ask whether Maya can read iam-draft. It fails the approval check.
 
 - Show policy/documents.rego and directory.json. Maya is IAM and Devon is Operations. The same request can produce different outcomes.
 
@@ -244,6 +264,8 @@ Sources
 - policy/documents.rego
 
 ## 19. Delegation narrows the permitted request (36–38 min)
+
+- The research-assistant agent requests iam-runbook for Maya. Read the conditions together as AND. Maya must have access and the grant must match the user, agent, action and document. A grant for operations-handbook fails the last comparison.
 
 - Trace both allow branches. Show user, agent, action and document grant equality conditions. Gateway or trusted delegation service performs expiration and revocation checks.
 
@@ -281,6 +303,8 @@ Sources
 - fixtures/scenarios.json
 
 ## 21. One grant field changes the result (42–46 min)
+
+- Ask whether changing the grant changes what Maya herself may read. It only changes what the agent may do for her. A 503 means the gateway could not obtain a decision.
 
 - Show 200 with document and 403 without it. Stop OPA, retry agent-allow, and show 503 with no content. Restart OPA for questions if needed.
 
